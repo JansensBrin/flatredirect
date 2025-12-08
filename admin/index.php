@@ -7,7 +7,9 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-$redirectFile = __DIR__ . '/redirect.txt';
+ensure_redirect_file_exists();
+
+$redirectFile = REDIRECT_FILE;
 $message = null;
 $error = null;
 

@@ -1,16 +1,56 @@
 <?php
 // config.php
 
-// Fichier où sont stockés les utilisateurs
-const USERS_FILE = __DIR__ . '/users.json';
+// Charge config.dist.php puis surcharge avec config.local.php (ignoré par git).
+$configDefaults = [
+    'redirect_file'        => __DIR__ . '/redirect.txt',
+    'users_file'           => __DIR__ . '/users.json',
+    'initial_redirect_url' => '',
+    'response_code'        => 302,
+    'initial_admin'        => [
+        'username'      => 'admin',
+        'password_hash' => '',
+    ],
+    'session_key'          => 'flatredirect_admin_user',
+];
 
-// Admin initial, utilisé uniquement si users.json n'existe pas encore
-const INITIAL_ADMIN_USERNAME = 'admin';
+$config = $configDefaults;
 
-// Génère le hash avec : php -r "echo password_hash('TonMotDePasseIci', PASSWORD_DEFAULT) . PHP_EOL;"
-const INITIAL_ADMIN_PASSWORD_HASH = 'TO_REPLACE_WITH_HASH';
+$distPath = __DIR__ . '/config.dist.php';
+if (file_exists($distPath)) {
+    $distConfig = require $distPath;
+    if (is_array($distConfig)) {
+        $config = array_replace_recursive($config, $distConfig);
+    }
+}
 
-const SESSION_KEY = 'flatredirect_admin_user';
+$localPath = __DIR__ . '/config.local.php';
+if (file_exists($localPath)) {
+    $localConfig = require $localPath;
+    if (is_array($localConfig)) {
+        $config = array_replace_recursive($config, $localConfig);
+    }
+}
+
+define('REDIRECT_FILE', $config['redirect_file']);
+define('USERS_FILE', $config['users_file']);
+define('INITIAL_REDIRECT_URL', $config['initial_redirect_url']);
+define('INITIAL_ADMIN_USERNAME', $config['initial_admin']['username']);
+define('INITIAL_ADMIN_PASSWORD_HASH', $config['initial_admin']['password_hash']);
+define('SESSION_KEY', $config['session_key']);
+define('RESPONSE_CODE', $config['response_code']);
+
+/**
+ * Crée redirect.txt avec l'URL initiale si manquant.
+ */
+function ensure_redirect_file_exists(): void
+{
+    if (file_exists(REDIRECT_FILE) || INITIAL_REDIRECT_URL === '') {
+        return;
+    }
+
+    file_put_contents(REDIRECT_FILE, INITIAL_REDIRECT_URL . PHP_EOL);
+}
 
 /**
  * Charge les utilisateurs depuis users.json
@@ -51,7 +91,7 @@ function save_users(array $users): bool
  */
 function create_default_admin(): void
 {
-    if (file_exists(USERS_FILE)) {
+    if (file_exists(USERS_FILE) || INITIAL_ADMIN_USERNAME === '' || INITIAL_ADMIN_PASSWORD_HASH === '') {
         return;
     }
 

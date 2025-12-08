@@ -1,0 +1,4 @@
+/.idea/
+/admin/config.local.php
+/admin/redirect.txt
+/admin/users.json

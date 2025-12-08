@@ -1,11 +1,15 @@
 <?php
 // index.php
 
-$redirectFile = __DIR__ . '/admin/redirect.txt';
+require __DIR__ . '/admin/config.php';
+
+ensure_redirect_file_exists();
+
+$redirectFile = REDIRECT_FILE;
 
 // 302 = redirection temporaire (aucune indexation robots)
-// 301 = redirection qui sera indexé par les robots
-const RESPONSE_CODE = 302;
+// 301 = redirection qui sera indexée par les robots
+$responseCode = defined('RESPONSE_CODE') ? RESPONSE_CODE : 302;
 
 if (!file_exists($redirectFile)) {
     http_response_code(500);
@@ -21,5 +25,5 @@ if (empty($url) || !filter_var($url, FILTER_VALIDATE_URL)) {
     exit;
 }
 
-header('Location: ' . $url, true, RESPONSE_CODE);
+header('Location: ' . $url, true, $responseCode);
 exit;
